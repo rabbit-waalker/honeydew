@@ -327,7 +327,7 @@ pub struct Clips {
     drag: Option<Drag>,
     /// The `More...` dropdown is open, centred here.
     more: Option<Pos2>,
-    /// The page it shows: `Chop...` and `Match tempo...` turn it into theirs.
+    /// The page it shows: `Chop...`, `Detect tempo...` and `Match tempo...` turn it into theirs.
     page: MorePage,
     /// The floating buttons over the selected clip.
     pub(crate) row: FloatingRow,
@@ -1782,7 +1782,7 @@ impl Clips {
             .then(|| Nav::Open(Overlay::ReplaceSamplePicker(first.into())))
     }
 
-    /// The audio clip `r`'s `More...` picks (#91): `Chop...` and `Match tempo...` (and `Detect key...`, #162, #206)
+    /// The audio clip `r`'s `More...` picks (#91): `Chop...`, `Detect tempo...` and `Match tempo...` (and `Detect key...`, #162, #206)
     /// show their pages in place of the menu at `center` (the sample's tempo detected, [`slicer::tempo`], else the
     /// song's); a step moves
     /// that tempo; a chop or the match edits the clip, the chop's pieces then selected. Whether the song changed.
@@ -1806,7 +1806,7 @@ impl Clips {
         let (lo, hi) = crate::ui::main_menu::TEMPO_RANGE;
         self.page = match op {
             MoreOp::Chop => MorePage::Chop,
-            MoreOp::MatchTempo => MorePage::Tempo(
+            MoreOp::DetectTempo | MoreOp::MatchTempo => MorePage::Tempo(
                 (sample())
                     .and_then(|(s, _)| slicer::tempo(&s.data))
                     .unwrap_or(tempo),
@@ -3183,6 +3183,8 @@ pub enum MoreOp {
     /// The chop page: every 1/n beat, or at the sample's transients.
     ChopEvery(u8),
     ChopTransients,
+    /// A Honeydew addition: detect the sample's tempo without changing the clip or song.
+    DetectTempo,
     /// The sample-tempo page: a step of ±1 or ±10 BPM, half, double, and the match.
     TempoStep(i8),
     TempoHalf,
@@ -3396,6 +3398,7 @@ pub fn more_items(clips: &[&Clip], playhead: u64, combine: bool) -> Vec<PopupIte
             .flat_map(|_| {
                 [
                     (MoreOp::ReplaceSample, "Replace sample...", true),
+                    (MoreOp::DetectTempo, "Detect tempo...", true),
                     (MoreOp::MatchTempo, "Match tempo...", true),
                     (MoreOp::Chop, "Chop...", true),
                     (MoreOp::DetectKey, "Detect key...", true),
