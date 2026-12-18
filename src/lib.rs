@@ -20,6 +20,7 @@ pub mod ios;
 pub mod keymap;
 pub mod metrics;
 pub mod midi;
+pub mod offline_tools;
 pub mod panels;
 pub mod params;
 pub mod plugins;
