@@ -1,17 +1,20 @@
 #!/bin/sh
 # Build one APK for 64-bit and 32-bit ARM with the bundled sounds. Release signing uses environment variables, never checked-in keys.
 # --base leaves the sounds out (-base.apk): the app downloads them from the sound library's release (#66).
+# --offline-resources DIR additionally bundles verified offline music-tool packs for a Beatspree Edition build.
 set -eu
 cd "$(dirname "$0")/.."
 
 variant=debug
 task=assembleDebug
 base=
+offline_resources=
 for arg in "$@"; do
     case $arg in
         --release) variant=release; task=assembleRelease ;;
         --base) base=-base ;;
-        *) echo "usage: tools/android-dist.sh [--release] [--base]" >&2; exit 2 ;;
+        --offline-resources=*) offline_resources=${arg#*=} ;;
+        *) echo "usage: tools/android-dist.sh [--release] [--base] [--offline-resources=DIR]" >&2; exit 2 ;;
     esac
 done
 if [ "$variant" = release ]; then
@@ -37,12 +40,22 @@ export HONEYDEW_ANDROID_BUILD_DIR=$CARGO_TARGET_DIR/android
 export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-4}
 mkdir -p "$HONEYDEW_ANDROID_BUILD_DIR/assets" "$HONEYDEW_ANDROID_BUILD_DIR/jniLibs"
 rm -rf "$HONEYDEW_ANDROID_BUILD_DIR/assets/content"
+rm -rf "$HONEYDEW_ANDROID_BUILD_DIR/assets/offline"
 export HONEYDEW_ANDROID_BASE=$base
 if [ -z "$base" ]; then
     cat sounds/honeydew-sounds.zip.[0-9][0-9][0-9] > "$HONEYDEW_ANDROID_BUILD_DIR/sounds.zip"
     # The .gz siblings are for web servers; Android reads the raw packs directly from its APK.
     unzip -q "$HONEYDEW_ANDROID_BUILD_DIR/sounds.zip" 'content/*' -x '*.gz' -d "$HONEYDEW_ANDROID_BUILD_DIR/assets"
     rm "$HONEYDEW_ANDROID_BUILD_DIR/sounds.zip"
+fi
+if [ -n "$offline_resources" ]; then
+    [ -d "$offline_resources" ] || { echo "offline resource directory does not exist: $offline_resources" >&2; exit 1; }
+    mkdir -p "$HONEYDEW_ANDROID_BUILD_DIR/assets/offline"
+    # Packs are separate from the sound library, preserving .dwp installation and the existing sound updater.
+    find "$offline_resources" -maxdepth 1 -type f -name '*.pack' -exec cp -p {} "$HONEYDEW_ANDROID_BUILD_DIR/assets/offline/" \;
+    [ -n "$(find "$HONEYDEW_ANDROID_BUILD_DIR/assets/offline" -maxdepth 1 -type f -name '*.pack' -print -quit)" ] || {
+        echo "offline resource directory contains no .pack files: $offline_resources" >&2; exit 1;
+    }
 fi
 # signalsmith-stretch's C++ links libc++_shared.so, which the APK has to ship beside libhoneydew.so.
 cargo ndk -t arm64-v8a -t armeabi-v7a --platform 26 --link-libcxx-shared -o "$HONEYDEW_ANDROID_BUILD_DIR/jniLibs" rustc --release --locked --lib -- -C link-arg=-Wl,-z,max-page-size=16384
