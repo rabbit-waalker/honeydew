@@ -296,9 +296,12 @@ pub struct HoneydewApp {
     importing: Option<file_drop::Importing>,
     #[cfg(all(not(target_arch = "wasm32"), not(mobile)))]
     control: Option<control::Bridge>,
-    /// `Install sound library…` running (`app/sounds.rs`).
-    #[cfg(all(not(target_arch = "wasm32"), not(mobile)))]
+    /// Sound-library or offline resource-pack installation running (`app/sounds.rs`).
+    #[cfg(not(target_arch = "wasm32"))]
     sounds: Option<crate::content::install::Job>,
+    /// Whether the current install is an offline resource pack.
+    #[cfg(not(target_arch = "wasm32"))]
+    installing_offline_pack: bool,
 }
 
 impl Default for HoneydewApp {
@@ -385,6 +388,7 @@ impl Default for HoneydewApp {
             control: None,
             #[cfg(all(not(target_arch = "wasm32"), not(mobile)))]
             sounds: None,
+            installing_offline_pack: false,
         }
     }
 }
