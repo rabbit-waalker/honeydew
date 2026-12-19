@@ -386,7 +386,7 @@ impl Default for HoneydewApp {
             importing: None,
             #[cfg(all(not(target_arch = "wasm32"), not(mobile)))]
             control: None,
-            #[cfg(all(not(target_arch = "wasm32"), not(mobile)))]
+            #[cfg(not(target_arch = "wasm32"))]
             sounds: None,
             installing_offline_pack: false,
         }
