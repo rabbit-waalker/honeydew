@@ -15,7 +15,7 @@ use crate::content::install::{self, Job};
 use crate::metrics::Metrics;
 use crate::ui::UiCtx;
 use crate::ui::views::main_menu::{
-    SOUNDS_START_TAG, SOUNDS_TAG, sounds_question, sounds_start_question,
+    OFFLINE_PACK_TAG, SOUNDS_START_TAG, SOUNDS_TAG, sounds_question, sounds_start_question,
 };
 use crate::ui::views::{self, Answer, Nav, Overlay};
 
@@ -67,7 +67,24 @@ impl HoneydewApp {
                 _ => None,
             };
             if let (Some(source), Some(target)) = (source, install::dir()) {
+                self.installing_offline_pack = false;
                 self.sounds = Some(Job::start(source, target));
+            }
+        }
+        if self
+            .nav
+            .answer()
+            .is_some_and(|(tag, _)| tag == OFFLINE_PACK_TAG)
+        {
+            let source = match self.nav.take_choice(OFFLINE_PACK_TAG) {
+                Some(Answer::Yes) => rfd::FileDialog::new()
+                    .add_filter("Offline resource pack", &["pack"])
+                    .pick_file(),
+                _ => None,
+            };
+            if let (Some(source), Some(target)) = (source, install::dir()) {
+                self.installing_offline_pack = true;
+                self.sounds = Some(Job::start_pack(source, target));
             }
         }
         let Some(job) = &self.sounds else {
@@ -86,7 +103,12 @@ impl HoneydewApp {
         };
         let cancelled = job.cancelled();
         self.sounds = None;
+        let offline = std::mem::take(&mut self.installing_offline_pack);
         let lines = match result {
+            Ok(()) if offline => vec![
+                "The offline resource pack is installed.".into(),
+                format!("Restart {} to use it.", crate::APP_NAME),
+            ],
             Ok(()) => vec![
                 "The sound library is installed.".into(),
                 format!("Restart {} to use it.", crate::APP_NAME),
