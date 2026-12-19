@@ -193,6 +193,8 @@ enum Kind {
     Credits,
     /// `Install sound library…`: a full-width light button the app answers ([`SettingsTab::take_install_sounds`]).
     InstallSounds,
+    /// `Install offline resource pack…`: a full-width light button for `.pack` files.
+    InstallOfflinePack,
     /// The plugin folders the user added (the label) and `Add folder` ([`SettingsTab::take_plugin_action`]).
     PluginFolders,
     /// The scan's state (the label) and `Rescan`, which scans every plugin file again.
@@ -272,7 +274,7 @@ const fn row(label: &'static str, kind: Kind) -> Row {
 }
 
 /// Every row of the SETTINGS tab, in order.
-const ROWS: [Row; 57] = {
+const ROWS: [Row; 58] = {
     use Kind::*;
     [
         row("MIDI:", Header),
@@ -372,6 +374,7 @@ const ROWS: [Row; 57] = {
         // The bundled sounds' sources.
         row("Sound credits", Credits),
         row("Install sound library…", InstallSounds),
+        row("Install offline resource pack…", InstallOfflinePack),
         // The user folder and the content folder ([`CONTENT_ROWS`]).
         row("User folder:", Header),
         row("User folder", UserFolder),
@@ -445,6 +448,8 @@ pub struct SettingsTab {
     credits: bool,
     /// `Install sound library…` was tapped, until [`Self::take_install_sounds`].
     install_sounds: bool,
+    /// `Install offline resource pack…` was tapped, until [`Self::take_install_offline_pack`].
+    install_offline_pack: bool,
     /// A plugin row's tap, until [`Self::take_plugin_action`].
     plugin_action: Option<PluginAction>,
     /// The plugin rows show: the app hosts plugins (the desktop). The caller sets it.
@@ -525,6 +530,11 @@ impl SettingsTab {
     /// Whether `Install sound library…` was tapped since the last call, once a tap: the main menu asks where from.
     pub fn take_install_sounds(&mut self) -> bool {
         std::mem::take(&mut self.install_sounds)
+    }
+
+    /// Whether `Install offline resource pack…` was tapped since the last call.
+    pub fn take_install_offline_pack(&mut self) -> bool {
+        std::mem::take(&mut self.install_offline_pack)
     }
 
     /// Whether `Theme creator`'s `Edit` was tapped since the last call, once a tap: the main menu shows the creator.
@@ -1099,7 +1109,8 @@ impl SettingsTab {
             | Kind::Restore
             | Kind::RestoreDemos
             | Kind::Credits
-            | Kind::InstallSounds => {
+            | Kind::InstallSounds
+            | Kind::InstallOfflinePack => {
                 let rect = Rect::from_center_size(r.center(), vec2(r.width(), m.u(BUTTON_H)));
                 let enabled = !row.kind.disabled();
                 if light_button(ui, rect, row.label, enabled) && enabled {
@@ -1107,6 +1118,7 @@ impl SettingsTab {
                         Kind::Restore => self.menu = Some((Menu::Restore, rect.center())),
                         Kind::Credits => self.credits = true,
                         Kind::InstallSounds => self.install_sounds = true,
+                        Kind::InstallOfflinePack => self.install_offline_pack = true,
                         _ => self.restore_demos = true,
                     }
                 }
