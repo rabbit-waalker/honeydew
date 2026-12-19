@@ -255,6 +255,24 @@ pub fn sync(source: &Path, target: &Path, progress: &Progress) -> io::Result<Vec
     sync_from(Source::at(source)?, target, progress)
 }
 
+/// Installs a resource pack. A `.pack` is a ZIP container with the same canonical `content/` layout as the sound
+/// library; keeping one installer preserves atomic replacement, CRC checks, downgrade protection and `.dwp` paths.
+pub fn sync_pack(source: &Path, target: &Path, progress: &Progress) -> io::Result<Vec<String>> {
+    if source
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+        != Some("pack")
+    {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "resource packs must use the .pack extension",
+        ));
+    }
+    sync_from(Source::at(source)?, target, progress)
+}
+
 /// Before the base APK replaces this full one (#66): the library in this APK's assets copied into `target`, the
 /// installed library's folder, which the base APK reads, so that it fetches only the parts that changed ([`sync`],
 /// off the UI thread). `Ok(false)` when this APK has none, or `target` holds it already; [`io::ErrorKind::StorageFull`]
@@ -543,6 +561,14 @@ impl Job {
         let (progress, (tx, result)) = (Arc::new(Progress::default()), mpsc::channel());
         let on = progress.clone();
         std::thread::spawn(move || tx.send(sync(&source, &target, &on)));
+        Self { progress, result }
+    }
+
+    /// Installs a `.pack` resource archive on a worker thread.
+    pub fn start_pack(source: PathBuf, target: PathBuf) -> Self {
+        let (progress, (tx, result)) = (Arc::new(Progress::default()), mpsc::channel());
+        let on = progress.clone();
+        std::thread::spawn(move || tx.send(sync_pack(&source, &target, &on)));
         Self { progress, result }
     }
 
