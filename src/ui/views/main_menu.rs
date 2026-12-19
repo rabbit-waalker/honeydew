@@ -140,6 +140,8 @@ impl State {
 
 /// The sound library question's tag ([`sounds_question`]): the app takes its answer (`app/sounds.rs`).
 pub const SOUNDS_TAG: &str = "main_menu_sounds";
+/// The offline resource-pack question's tag ([`offline_pack_question`]).
+pub const OFFLINE_PACK_TAG: &str = "main_menu_offline_pack";
 
 /// The question at start without a sound library ([`sounds_start_question`]): the app takes its answer
 /// (`app/sounds.rs`).
@@ -168,6 +170,19 @@ pub fn sounds_question(why: Option<String>) -> Nav {
         lines: why.into_iter().chain([how]).collect(),
         confirm: Some(("Folder…".into(), "Cancel".into())),
         extra: Some("ZIP file…".into()),
+    })
+}
+
+/// Where to install an offline music-tool resource pack.
+pub fn offline_pack_question() -> Nav {
+    Nav::Open(Overlay::Message {
+        tag: OFFLINE_PACK_TAG,
+        lines: vec![
+            "Install an offline resource pack".into(),
+            "Choose a validated .pack file. It is installed privately and works without network access.".into(),
+        ],
+        confirm: Some(("Choose .pack…".into(), "Cancel".into())),
+        extra: None,
     })
 }
 
@@ -323,6 +338,9 @@ pub fn show(
     }
     if settings.take_install_sounds() {
         nav = Some(sounds_question(None));
+    }
+    if settings.take_install_offline_pack() {
+        nav = Some(offline_pack_question());
     }
     #[cfg(target_os = "android")]
     if settings.take_sound_library_tap() {
